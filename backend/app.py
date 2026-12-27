@@ -185,7 +185,7 @@ def deterministic_reply(user_id,text):
     cuisine=next((x for x in ['south indian','north indian','chinese','biryani','street food','healthy','dessert','seafood'] if x in t),'')
     if 'prawn' in t or 'fish' in t: cuisine='seafood'
     if 'fried rice' in t: cuisine='chinese'
-    veg_only=any(x in t for x in ('vegetarian','veg'))
+    veg_only=any(x in t for x in ('vegetarian','veg','jain'))
     quantity_match=re.search(r'\b(\d+)\s+(?:paneer|chicken|egg|veg|biryani|meal|thali)',t)
     quantity=int(quantity_match.group(1)) if quantity_match else (2 if 'for two' in t or 'for 2' in t else 1)
     requested_terms=[x for x in ['paneer biryani','chicken biryani','egg fried rice','prawn curry','fried rice','biryani','dosa','paneer','dessert'] if x in t]
