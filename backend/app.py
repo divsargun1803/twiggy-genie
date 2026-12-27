@@ -162,7 +162,7 @@ def cancel(order_id:str,u=Depends(current_user)):
 # Small, explicit tool-calling surface for Genie. The model can propose actions;
 # the commerce functions below enforce every invariant independently.
 GENIE_TOOLS=[
- {'type':'function','function':{'name':'search_restaurants','description':'Search safe open restaurants in the user city.','parameters':{'type':'object','properties':{'query':{'type':'string'},'cuisine':{'type':'string'},'veg_only':{'type':'boolean'},'max_price':{'type':'integer'},'max_eta':{'type':'integer'},'min_rating':{'type':'number'}},'additionalProperties':False}}},
+ {'type':'function','function':{'name':'search_restaurants','description':'Search safe open restaurants in the user city.','parameters':{'type':'object','properties':{'query':{'type':'string'},'cuisine':{'type':'string'},'veg_only':{'type':'boolean'},'max_price': {'type': 'integer', 'minimum': 1},'max_eta':{'type':'integer'},'min_rating':{'type':'number'}},'additionalProperties':False}}},
  {'type':'function','function':{'name':'get_menu','description':'Get a restaurant menu and safety flags.','parameters':{'type':'object','properties':{'restaurant_id':{'type':'string'}},'required':['restaurant_id'],'additionalProperties':False}}},
  {'type':'function','function':{'name':'add_to_cart','description':'Add a safe dish by dataset ID.','parameters':{'type':'object','properties':{'dish_id':{'type':'string'},'quantity':{'type':'integer'}},'required':['dish_id'],'additionalProperties':False}}},
  {'type':'function','function':{'name':'view_cart','description':'View current cart.','parameters':{'type':'object','properties':{},'additionalProperties':False}}},
@@ -243,19 +243,23 @@ async def chat(body:ChatRequest,u=Depends(current_user)):
             args=json.loads(call.function.arguments or '{}'); name=call.function.name
             try:
                 if name == 'search_restaurants':
-                     if args.get('max_price') is not None and args['max_price'] <= 0:
-                         args['max_price'] = None
+                    search_args = {
+                        k: v for k, v in args.items()
+                        if k in (
+                              'query', 'cuisine', 'veg_only',
+                             'max_price', 'min_rating', 'max_eta'
+                        )
+                  }
 
-                     result = commerce.search_restaurants(
-                         u['id'],
-                         **{
-                             k: v for k, v in args.items()
-                             if k in (
-                                 'query', 'cuisine', 'veg_only',
-                                 'max_price', 'min_rating', 'max_eta'
-                             )
-                         }
-                       )
+    # Models sometimes send 0 when no price limit was requested.
+                   if search_args.get('max_price') is not None:
+                        if int(search_args['max_price']) <= 0:
+                            search_args['max_price'] = None
+
+                   result = commerce.search_restaurants(
+                       u['id'],
+                       **search_args
+                   )
                 elif name=='get_menu': result=commerce.get_menu(u['id'],args['restaurant_id'])
                 elif name=='add_to_cart':
                     menu_dish=args['dish_id']; result=commerce.add_to_cart(u['id'],menu_dish,args.get('quantity',1))
