@@ -242,20 +242,20 @@ async def chat(body:ChatRequest,u=Depends(current_user)):
         for call in msg.tool_calls:
             args=json.loads(call.function.arguments or '{}'); name=call.function.name
             try:
-                        if name == 'search_restaurants':
-            if args.get('max_price') is not None and args['max_price'] <= 0:
-                args['max_price'] = None
+                if name == 'search_restaurants':
+                     if args.get('max_price') is not None and args['max_price'] <= 0:
+                         args['max_price'] = None
 
-            result = commerce.search_restaurants(
-                u['id'],
-                **{
-                    k: v for k, v in args.items()
-                    if k in (
-                        'query', 'cuisine', 'veg_only',
-                        'max_price', 'min_rating', 'max_eta'
-                    )
-                }
-            )
+                     result = commerce.search_restaurants(
+                         u['id'],
+                         **{
+                             k: v for k, v in args.items()
+                             if k in (
+                                 'query', 'cuisine', 'veg_only',
+                                 'max_price', 'min_rating', 'max_eta'
+                             )
+                         }
+                       )
                 elif name=='get_menu': result=commerce.get_menu(u['id'],args['restaurant_id'])
                 elif name=='add_to_cart':
                     menu_dish=args['dish_id']; result=commerce.add_to_cart(u['id'],menu_dish,args.get('quantity',1))
