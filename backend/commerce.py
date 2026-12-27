@@ -66,7 +66,12 @@ def get_eta(r,d,u):
 def search_restaurants(user_id, query='', cuisine=None, veg_only=False, max_price=None, min_rating=None, max_eta=None, limit=20):
     u=user_row(user_id)
     if not u: raise ValueError('Unknown user')
-    effective_max_price = u['budget'] if max_price is None else max_price
+    # None, 0 or negative means use the user's saved budget.
+    # Never interpret a missing model-generated price as ₹0.
+    if max_price is None or int(max_price) <= 0:
+     effective_max_price = int(u['budget'])
+    else:
+     effective_max_price = min(int(max_price), int(u['budget']))
     with db() as c:
         rows=c.execute('SELECT * FROM restaurants WHERE city=? AND is_open=1',(u['city'],)).fetchall()
         out=[]
